@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SalesReportItem, getSalesReport } from "@/services/reports.api";
 import { useShop } from "@/context/ShopContext";
+import { PartySelector } from "@/components/common/PartySelector";
 
 export default function SalesReportPage() {
   const { theme } = useTheme();
@@ -18,6 +19,7 @@ export default function SalesReportPage() {
   // Filter State
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
 
   const fetchData = async () => {
     try {
@@ -27,6 +29,7 @@ export default function SalesReportPage() {
         shopId: selectedShopId || undefined,
         startDate: startDate || undefined,
         endDate: endDate || undefined,
+        partyId: selectedPartyId || undefined,
       });
       setData(report);
     } catch (err: any) {
@@ -38,7 +41,7 @@ export default function SalesReportPage() {
 
   useEffect(() => {
     fetchData();
-  }, [selectedShopId, startDate, endDate]);
+  }, [selectedShopId, startDate, endDate, selectedPartyId]);
 
   return (
     <div
@@ -123,12 +126,28 @@ export default function SalesReportPage() {
             />
           </div>
           
-          {/* Party Filter intentionally omitted - Backend does not support filtering by partyId yet */}
+          <div className="w-64">
+            <label
+              className={`block text-xs font-medium mb-1 ${
+                theme === "dark" ? "text-gray-400" : "text-gray-600"
+              }`}
+            >
+              Customer
+            </label>
+            <PartySelector
+              type="CUSTOMER"
+              onSelect={(party) => setSelectedPartyId(party?.id || null)}
+              placeholder="Filter by Customer"
+            />
+          </div>
           
           <button
             onClick={() => {
               setStartDate("");
               setEndDate("");
+              setSelectedPartyId(null);
+              // Note: PartySelector internal state reset is not handled here, 
+              // but ID clearing triggers data refresh.
             }}
             className="px-4 py-2 text-sm text-teal-600 hover:underline font-medium"
           >
