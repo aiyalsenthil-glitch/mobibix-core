@@ -1,38 +1,21 @@
-const dotenv = require('dotenv');
-dotenv.config();
+import { PrismaClient } from '@prisma/client';
 
-const { PrismaClient } = require('@prisma/client');
-const { PrismaPg } = require('@prisma/adapter-pg');
-const { Pool } = require('pg');
-
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
+const prisma = new PrismaClient();
 
 async function main() {
-  try {
-    const user = await prisma.user.findFirst({
-      where: {
-        role: 'OWNER',
-        // shops: { some: {} } // Ensure they have a shop?
-      },
-      include: {
-        userTenants: {
-          include: { tenant: true },
-        },
-      },
+    const tenant = await prisma.tenant.findFirst({
+        where: { name: { contains: 'Repairguru', mode: 'insensitive' } },
+        include: { subscription: true }
     });
 
-    if (user) {
-      console.log('FOUND USER:', JSON.stringify(user, null, 2));
+    if (tenant) {
+        console.log(`Tenant: ${tenant.name} (${tenant.id})`);
+        tenant.subscription.forEach((s: any) => {
+            console.log(`- Sub: ${s.id} | Status: ${s.status} | Auto: ${s.autoRenew} | End: ${s.endDate}`);
+        });
     } else {
-      console.log('NO OWNER FOUND');
+        console.log('Tenant not found');
     }
-  } catch (e) {
-    console.error(e);
-  } finally {
-    await prisma.$disconnect();
-  }
 }
 
-main();
+main().finally(() => prisma.$disconnect());
