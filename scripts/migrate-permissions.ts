@@ -1,5 +1,5 @@
-
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
+// Use absolute path for backend src or fix the mapping
 import { PERMISSION_INHERITANCE } from '../apps/backend/src/security/permission-inheritance';
 
 const prisma = new PrismaClient();
@@ -22,7 +22,7 @@ async function migrate() {
   for (const role of roles) {
     console.log(`Checking role: ${role.name}`);
     
-    const currentPerms = role.rolePermissions.map(rp => 
+    const currentPerms = role.rolePermissions.map((rp: any) => 
       `${rp.permission.resource.name}.${rp.permission.action}`
     );
 
@@ -48,7 +48,7 @@ async function migrate() {
     }
 
     if (toAdd.size > 0) {
-      await prisma.$transaction(async (tx) => {
+      await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
         // 1. Add new base permissions
         for (const baseStr of toAdd) {
           const [resName, actName] = baseStr.split('.');
@@ -101,7 +101,7 @@ async function migrate() {
            await tx.rolePermission.deleteMany({
              where: {
                roleId: role.id,
-               permissionId: { in: permsToRemove.map(p => p.id) }
+               permissionId: { in: permsToRemove.map((p: any) => p.id) }
              }
            });
            console.log(`    Cleaned up ${permsToRemove.length} redundant granular permissions`);
